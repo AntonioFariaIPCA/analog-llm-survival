@@ -1,0 +1,90 @@
+{
+ "build": {
+  "env": {
+   "cuda": "12.1",
+   "cudnn": 90100,
+   "torch": "2.5.1+cu121",
+   "transformers": "5.5.0"
+  },
+  "git_commit": "7222e22f55b2e893d7eab9530e55b0d2e02ac0af",
+  "git_dirty": false,
+  "sim_src": "3afeff30",
+  "sim_src_files": {
+   "run_mas.py": "a2dda4b5",
+   "src/mas/harness/dream_gen.py": "de366db0",
+   "src/mas/harness/generate.py": "6dd5a4a6",
+   "src/mas/harness/incoherence.py": "a38d1ed0",
+   "src/mas/harness/linattn.py": "4266074c",
+   "src/mas/harness/llada_gen.py": "7d0ceb4b",
+   "src/mas/harness/runner.py": "87ceaad7",
+   "src/mas/harness/scoring.py": "8fda6e21",
+   "src/mas/noise/csrc/convert.cu": "90d88a1e",
+   "src/mas/noise/fused.py": "4454b2ba",
+   "src/mas/noise/noisy_linear.py": "c836b4a1",
+   "src/mas/noise/pcm_drift_aihwkit.py": "56dd257d",
+   "src/mas/noise/primitives.py": "f36f8e97",
+   "src/mas/noise/wrapper.py": "849773c9"
+  }
+ },
+ "cells": {
+  "q08_fefet": {
+   "accuracy": 0.0,
+   "args": [
+    "--models",
+    "qwen35_0p8b",
+    "--presets",
+    "fefet_v2_read005",
+    "--thinking",
+    "off",
+    "--periphery",
+    "realistic",
+    "--adc_fs",
+    "frozen",
+    "--calib_subset",
+    "gsm8k_train_cal256",
+    "--n",
+    "8",
+    "--batch_size",
+    "8",
+    "--budget_tokens",
+    "128",
+    "--layer",
+    "G32",
+    "--seeds",
+    "0"
+   ],
+   "git_commit": "7222e22f55b2e893d7eab9530e55b0d2e02ac0af",
+   "gpu_name": "NVIDIA A100 80GB PCIe",
+   "rho_W_global": 0.07068986939066553,
+   "run_id": "MAS-G32-qwen35_0p8b-fefet_v2_read005-a1mo-r1024-s0000-vc906e2f5",
+   "sim_impl": "fused-90d88a1e",
+   "sim_src": "3afeff30"
+  },
+  "smol_grid": {
+   "accuracy": 0.0625,
+   "args": [
+    "--models",
+    "smollm2_360m",
+    "--presets",
+    "grid_b2_r069",
+    "--n",
+    "16",
+    "--batch_size",
+    "16",
+    "--budget_tokens",
+    "256",
+    "--layer",
+    "G32",
+    "--seeds",
+    "0"
+   ],
+   "git_commit": "7222e22f55b2e893d7eab9530e55b0d2e02ac0af",
+   "gpu_name": "NVIDIA A100 80GB PCIe",
+   "rho_W_global": 0.07076598049517421,
+   "run_id": "MAS-G32-smollm2_360m-grid_b2_r069-afresh-rnever-s0000",
+   "sim_impl": "fused-90d88a1e",
+   "sim_src": "3afeff30"
+  }
+ },
+ "note": "Freeze the gate-G32 fixture: tiny end-to-end cells the current build must"
+}

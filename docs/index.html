@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can LLMs Survive Analog In-Memory Computing Without Retraining? An explainer</title>
+<meta name="description" content="An animated explainer of a pre-registered simulation study: 1 509 simulated analog chips, seven LLMs, five memory technologies.">
+<style>
+:root{
+  color-scheme: light;
+  --page:#f9f9f9; --surface:#ffffff; --ink:#191919; --ink2:#666666;
+  --grid:#e7e7e7; --axis:#c2c2c2; --ring:rgba(11,11,11,0.10);
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
+  --accent:#257de0; --bad:#dc3c3d; --good:#0aac23;
+  --seq0:#efefef; --seq1:#cce3fd; --seq2:#84b9f3; --seq3:#338ced; --seq4:#1b64be; --seq5:#0e3d7e;
+  --band:rgba(37,125,224,0.12);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --page:#0b0b0b; --surface:#191919; --ink:#efefef; --ink2:#9c9c9c;
+    --grid:#303030; --axis:#474747; --ring:rgba(255,255,255,0.10);
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+    --accent:#338ced; --bad:#eb6263; --good:#0aac23;
+    --seq0:#2a2a2a; --seq1:#0e3d7e; --seq2:#1757ac; --seq3:#2370cd; --seq4:#519ced; --seq5:#b6d5f8;
+    --band:rgba(51,140,237,0.18);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+main{max-width:980px;margin:0 auto;padding:0 20px 80px}
+section{padding:72px 0 24px;border-bottom:1px solid var(--grid)}
+section:last-of-type{border-bottom:0}
+h1{font-size:clamp(28px,5vw,46px);line-height:1.12;margin:0 0 16px;letter-spacing:-0.01em}
+h2{font-size:clamp(22px,3.2vw,30px);line-height:1.2;margin:0 0 8px}
+.kicker{color:var(--ink2);font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 10px}
+.lede{font-size:clamp(17px,2.2vw,20px);color:var(--ink);max-width:720px}
+.muted{color:var(--ink2)}
+.small{font-size:13px}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:20px;margin:20px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:28px 0}
+.stat{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:16px}
+.stat b{display:block;font-size:34px;line-height:1.1;font-weight:650}
+.stat span{color:var(--ink2);font-size:14px}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.reveal.on{opacity:1;transform:none}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+nav.toc a{font-size:14px;text-decoration:none;border:1px solid var(--ring);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:999px}
+nav.toc a:hover{border-color:var(--accent)}
+svg text{fill:var(--ink2);font:12px system-ui,-apple-system,"Segoe UI",sans-serif}
+svg .ink{fill:var(--ink)}
+.grid line{stroke:var(--grid);stroke-width:1}
+.axis line,.axis path{stroke:var(--axis)}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--ink);margin:6px 0 4px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}
+input[type=range]{width:min(420px,100%);accent-color:var(--accent)}
+button.tog{font:inherit;font-size:14px;padding:6px 14px;border-radius:999px;border:1px solid var(--ring);background:var(--surface);color:var(--ink);cursor:pointer}
+button.tog[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.tip{position:fixed;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--ring);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 18px rgba(0,0,0,.12);opacity:0;transition:opacity .12s;z-index:10;max-width:260px}
+table.heat{border-collapse:separate;border-spacing:2px;width:100%;font-size:13px}
+table.heat th{font-weight:500;color:var(--ink2);padding:4px 6px;text-align:center}
+table.heat th.row{text-align:right;white-space:nowrap;color:var(--ink)}
+table.heat td{height:44px;text-align:center;border-radius:4px;transition:background .6s ease,color .6s ease;font-variant-numeric:tabular-nums;cursor:default}
+table.heat td small{display:block;font-size:10px;opacity:.85}
+.pipeline{width:100%;height:auto}
+.step-dot{fill:var(--accent)}
+.noise{fill:var(--bad)}
+@keyframes flow{from{offset-distance:0%}to{offset-distance:100%}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.bar{height:22px;border-radius:4px;background:var(--grid);position:relative;overflow:hidden;margin:4px 0 10px}
+.bar > div{height:100%;border-radius:4px;width:0;transition:width 1.2s cubic-bezier(.2,.7,.2,1)}
+.bar-row{display:grid;grid-template-columns:110px 1fr 54px;gap:10px;align-items:center;font-size:14px}
+.big{font-size:clamp(40px,8vw,72px);font-weight:700;line-height:1;letter-spacing:-0.02em}
+footer{color:var(--ink2);font-size:13px;padding:40px 0}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--ring);color:var(--ink2)}
+@media (prefers-reduced-motion: reduce){.reveal{opacity:1;transform:none;transition:none}.bar > div,table.heat td{transition:none}}
+</style>
+</head>
+<body>
+<div class="tip" id="tip" role="tooltip"></div>
+<main>
+
+<!-- 1. Hero -->
+<section id="top" style="padding-top:56px">
+  <p class="kicker">Paper explainer</p>
+  <h1>Can LLMs survive analog in-memory computing without retraining?</h1>
+  <p class="lede">Analog chips could make language-model inference far cheaper by computing inside memory, but every analog multiplication is a little noisy. We asked a simple question: <b>can a published checkpoint be programmed into such a chip, unmodified, and still work?</b></p>
+  <p class="muted small">António Faria, Pedro G. Morais, Patrick Murray, João L. Vilaça</p>
+  <div class="stats reveal">
+    <div class="stat"><b data-count="1509">0</b><span>simulated chips (runs)</span></div>
+    <div class="stat"><b data-count="7">0</b><span>LLMs, 0.8B to 9B parameters</span></div>
+    <div class="stat"><b data-count="5">0</b><span>memory technologies</span></div>
+    <div class="stat"><b data-count="782247">0</b><span>scored answers on GSM8K</span></div>
+  </div>
+  <p class="muted small">Pre-registered: hypotheses, conditions, stopping rules and analysis code were fixed before the confirmatory phase. Nothing is retrained.</p>
+  <nav class="toc">
+    <a href="#how">1 · How an analog product works</a>
+    <a href="#cliff">2 · The read-noise cliff</a>
+    <a href="#map">3 · Five technologies</a>
+    <a href="#age">4 · Ageing</a>
+    <a href="#silent">5 · Silent failure</a>
+    <a href="#target">6 · A device target</a>
+    <a href="#energy">7 · Energy</a>
+  </nav>
+</section>
+
+<!-- 2. How -->
+<section id="how">
+  <p class="kicker">1 · The setting</p>
+  <h2>One analog matrix–vector product</h2>
+  <p>Each weight block is stored as device conductances in a 256 × 256 tile, and the array computes <i>y = Wx</i> in one step. Errors come in two kinds. <b>Static</b> errors (quantisation, stuck cells, programming error, tile gain, drift) are drawn once when the chip is programmed. <b>Dynamic</b> errors, above all <b>read noise</b>, are drawn again at every access, every token and every layer.</p>
+  <div class="card reveal">
+    <svg class="pipeline" viewBox="0 0 900 230" role="img" aria-label="Pipeline: input, DAC, analog tile, read noise added, ADC, digital sum">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="var(--axis)"/></marker>
+      </defs>
+      <path id="wire" d="M40,110 L860,110" stroke="var(--axis)" stroke-width="2" fill="none" marker-end="url(#arr)"/>
+      <g>
+        <rect x="20" y="85" width="70" height="50" rx="8" fill="var(--surface)" stroke="var(--ring)"/>
+        <text x="55" y="114" text-anchor="middle" class="ink">input x</text>
+        <rect x="150" y="85" width="80" height="50" rx="8" fill="var(--surface)" stroke="var(--accent)"/>
+        <text x="190" y="108" text-anchor="middle" class="ink">DAC</text><text x="190" y="124" text-anchor="middle">① b_dac bits</text>
+        <rect x="290" y="45" width="160" height="130" rx="8" fill="var(--surface)" stroke="var(--accent)"/>
+        <g id="cells"></g>
+        <text x="370" y="195" text-anchor="middle">② 256 × 256 tile, W programmed once</text>
+        <circle cx="520" cy="110" r="18" fill="var(--surface)" stroke="var(--bad)" stroke-width="2"/>
+        <text x="520" y="115" text-anchor="middle" style="fill:var(--bad);font-weight:700">+</text>
+        <text x="520" y="70" text-anchor="middle" style="fill:var(--bad)">③ read noise</text>
+        <text x="520" y="155" text-anchor="middle">N(0, σ²read‖x‖²)</text>
+        <rect x="590" y="85" width="90" height="50" rx="8" fill="var(--surface)" stroke="var(--accent)"/>
+        <text x="635" y="108" text-anchor="middle" class="ink">ADC</text><text x="635" y="124" text-anchor="middle">④ frozen ref.</text>
+        <rect x="740" y="85" width="100" height="50" rx="8" fill="var(--surface)" stroke="var(--ring)"/>
+        <text x="790" y="108" text-anchor="middle" class="ink">digital sum</text><text x="790" y="124" text-anchor="middle">⑤ over tiles</text>
+      </g>
+      <g id="particles"></g>
+    </svg>
+    <p class="small muted" style="margin:6px 0 0">Static errors live in the tile and stay put. The red sparks are read noise: a fresh draw on every pass. Embeddings, normalisation and attention over the key–value cache stay digital.</p>
+  </div>
+  <div class="card reveal">
+    <p style="margin:0 0 6px">The quality of one analog product is set by its signal-to-noise ratio, where <i>R<sub>p</sub></i> is the typical (RMS) weight of a tile:</p>
+    <p style="font-size:22px;text-align:center;margin:8px 0">SNR = R<sub>p</sub> / σ<sub>read</sub></p>
+    <p class="small muted" style="margin:0">A condition <b>survives</b> if it keeps at least 90 % of the model's own clean accuracy (R ≥ 0.9), is <b>degraded</b> for 0.5 ≤ R &lt; 0.9, and <b>fails</b> below 0.5.</p>
+  </div>
+</section>
+
+<!-- 3. Cliff -->
+<section id="cliff">
+  <p class="kicker">2 · Main result</p>
+  <h2>Every model of 2B parameters or more has a sharp read-noise threshold</h2>
+  <p>Read noise alone was varied over a 33-fold range on the FeFET preset. Accuracy is flat, then collapses over a two- to three-fold rise. Move the slider to change the read noise per access.</p>
+  <div class="card reveal">
+    <div class="controls">
+      <label for="sig" class="small">σ<sub>read</sub> = <b id="sigv"></b> × 10⁻³</label>
+      <input type="range" id="sig" min="0" max="1000" value="380" aria-label="Read noise per access">
+    </div>
+    <div class="legend" id="leg"></div>
+    <svg id="dose" viewBox="0 0 900 380" role="img" aria-label="Retained fraction against read noise for five models"></svg>
+    <p class="small muted" style="margin:6px 0 0"><b>How this chart is drawn:</b> each curve is a logistic in log σ<sub>read</sub> passed through the model's fitted thresholds x50 and x90 (paper, Table I); it is a summary of the fit, not the measured points (see Figure 3 of the paper). Vertical lines: literature-sourced read noise of each technology.</p>
+  </div>
+  <div class="card reveal" style="overflow-x:auto">
+    <table class="heat" id="t1">
+      <caption class="small muted" style="caption-side:bottom;text-align:left;padding-top:8px">x50, x90: read noise at which the fitted dose curve crosses 50 % and 90 % of clean accuracy. SNR at x50 from Eq. 1. Paper, Table I.</caption>
+      <thead><tr><th class="row">Model</th><th>Clean acc.</th><th>R<sub>p</sub> (10⁻³)</th><th>x50 (10⁻³)</th><th>SNR at x50</th><th>x90 (10⁻³)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p><b>Size helps, up to a point.</b> Within one family, x50 grows from 1.50 (2B) to 2.67 (4B) and 2.84 × 10⁻³ (9B), but in SNR units the 4B and 9B need almost the same (4.1 and 4.3). <b>Model identity matters more:</b> Qwen2.5-7B and LLaDA-8B tolerate nearly twice the read noise of Qwen3.5-9B.</p>
+</section>
+
+<!-- 4. Map -->
+<section id="map">
+  <p class="kicker">3 · Five technologies</p>
+  <h2>The threshold predicts survival on all five</h2>
+  <p>Each technology was run at two read-noise settings that differ in nothing else: a <b>stress</b> value assigned before the literature survey, and a <b>sourced</b> value from published macro measurements, 6–14× lower.</p>
+  <div class="controls">
+    <button class="tog" id="b-src" aria-pressed="true">Literature-sourced</button>
+    <button class="tog" id="b-str" aria-pressed="false">Stress</button>
+  </div>
+  <div class="card reveal" style="overflow-x:auto">
+    <table class="heat" id="heat"><thead></thead><tbody></tbody></table>
+    <p class="small muted" style="margin:8px 0 0">Retained fraction one month after programming, mean of five chips. Shade steps at 0.25, 0.5, 0.75 and 0.9. S survives, D degraded, F fails, U interval straddles a boundary, floor = stopped by the pre-registered futility rule. SNR for a median Qwen2.5-7B tile. Paper, Figure 4.</p>
+  </div>
+  <p>At the sourced settings, <b>19 of 20</b> conditions with models of four billion parameters or more survive on SRAM, CMOS, FeFET and ReRAM, with no retraining. In an exploratory test, the dose curve measured on FeFET classified <b>37 of 42</b> conditions above the accuracy floor correctly, against 29 for a single SNR threshold shared across models (difference 8, 95 % CI 1–15).</p>
+  <p class="small muted">The sourced FeFET and ReRAM values are centres of documented ranges, not measurements; those verdicts are conditional on them.</p>
+</section>
+
+<!-- 5. Ageing -->
+<section id="age">
+  <p class="kicker">4 · Lifetime</p>
+  <h2>Ageing moves a chip along the dose curve</h2>
+  <p>FeFET retention loss scales every weight of a layer by the same factor and leaves read noise unchanged, so the chip stays where it was. In PCM, read noise grows as conductance drifts down: renormalisation removes the mean conductance loss, but not that growth.</p>
+  <div class="card reveal">
+    <div class="controls">
+      <button class="tog" id="a0" aria-pressed="true">Fresh</button>
+      <button class="tog" id="a1" aria-pressed="false">1 month</button>
+      <button class="tog" id="a2" aria-pressed="false">1 year</button>
+    </div>
+    <svg id="ageplot" viewBox="0 0 900 200" role="img" aria-label="Sourced PCM read noise against model thresholds"></svg>
+    <p class="small muted" style="margin:6px 0 0">Ticks: x50 of each model (paper, Table I). Sourced PCM starts at 2.5 × 10⁻³ and grows 1.65× after a month and 1.82× after a year. After a month only Qwen2.5-7B and LLaDA-8B stay above the floor; read at the aged noise, the dose curve predicts 20 of 21 lifetime outcomes.</p>
+  </div>
+</section>
+
+<!-- 6. Silent -->
+<section id="silent">
+  <p class="kicker">5 · How models fail</p>
+  <h2>The largest autoregressive models fail silently</h2>
+  <p>At each model's cliff point (first read noise with R &lt; 0.5), compare how often answers still end normally against how much accuracy is left. Small models fail loudly. Large ones keep producing well-formed, terminated, wrong answers.</p>
+  <div class="two">
+    <div class="card reveal">
+      <p class="small" style="margin:0 0 8px"><b>Normal endings</b>, relative to clean</p>
+      <div id="bars-end"></div>
+    </div>
+    <div class="card reveal">
+      <p class="small" style="margin:0 0 8px"><b>Accuracy retained</b> at the same point</p>
+      <div id="bars-acc"></div>
+    </div>
+  </div>
+  <p>Qwen3.5-9B at its cliff: 91 % of answers wrong but ended normally, 0 % gibberish. Half of the answers are flagged as gibberish only 1.3 to 4.3 times above each model's accuracy threshold, so <b>a gibberish monitor flags arrays far beyond any threshold, not the failures that matter.</b></p>
+  <p class="small muted">Exploratory: disagreement between two chips flagged 72 % of wrong answers at 95 % specificity on the plateau, at twice the inference cost.</p>
+</section>
+
+<!-- 7. Target -->
+<section id="target">
+  <p class="kicker">6 · What a chip must deliver</p>
+  <h2>A device target (exploratory)</h2>
+  <p>Every model of four billion parameters or more retains at least 90 % of clean accuracy if read noise one month after programming is at most</p>
+  <p class="big" style="margin:8px 0 18px">1.45–2.09 <span style="font-size:.45em;font-weight:600">× 10⁻³</span></p>
+  <div class="card reveal">
+    <svg id="ranges" viewBox="0 0 900 250" role="img" aria-label="Documented read-noise ranges per technology against the target band"></svg>
+    <p class="small muted" style="margin:6px 0 0">Bars: documented read-noise range of each technology at one month (log scale). Shaded band: the target. On a log scale the target covers 86–100 % of the SRAM and CMOS range, the lower 64–80 % of ReRAM, the lower 42–58 % of FeFET, and none of PCM after a month of drift.</p>
+  </div>
+  <p><b>Read noise is the parameter to report.</b> It is also the one the device literature documents least: we found a measured per-access SNR for charge-domain SRAM and one PCM chip, and none for FeFET or ReRAM macros. Array papers should report the noise of repeated reads of the same product, separately from programming error.</p>
+</section>
+
+<!-- 8. Energy -->
+<section id="energy">
+  <p class="kicker">7 · Is it worth it?</p>
+  <h2>Energy per token: analog estimate against measured GPU</h2>
+  <div class="stats reveal">
+    <div class="stat"><b>102–386×</b><span>lower, mid-range constants</span></div>
+    <div class="stat"><b>20–73×</b><span>lower, pessimistic constants</span></div>
+    <div class="stat"><b>90–95 %</b><span>of analog energy is memory traffic of digital attention</span></div>
+    <div class="stat"><b>0.4–5 %</b><span>spent in the converters</span></div>
+  </div>
+  <p>The estimate counts only the dynamic energy of converters, arrays, digital products and memory traffic. In fabricated analog chips these parts take only 35–62 % of the energy; if they were 35 %, the mid-range ratio would be 36–135× (exploratory). The ratios are the advantage of the modelled components, not a prediction for a built system.</p>
+</section>
+
+<section id="more">
+  <h2>Read more</h2>
+  <p>The paper gives the full design, all registered hypotheses (including those that failed), and the limitations: everything is simulated, and programming error in the non-volatile presets may be smaller than real chips achieve on heavy-tailed LLM weights.</p>
+  <p><a id="lk-code" href="../">Code and device presets</a> · <a id="lk-dev" href="../mas/configs/DEVICE_MODEL.md">Device model and sources</a></p>
+  <script>(function(){const h=location.hostname;if(h.endsWith(".github.io")){const u=h.split(".")[0],r=location.pathname.split("/")[1]||"";const base=`https://github.com/${u}/${r}`;
+  document.getElementById("lk-code").href=base;document.getElementById("lk-dev").href=base+"/blob/main/mas/configs/DEVICE_MODEL.md";}})();</script>
+</section>
+
+<footer>All numbers on this page are taken from the paper. Charts summarise its tables and figures; see the paper for intervals and methods.</footer>
+</main>
+
+<script>
+(function(){
+const D = {
+  models: [
+    {name:"Qwen3.5-4B", clean:0.92, rp:10.9, x50:2.67, snr:4.1, x90:2.09, c:"--s1"},
+    {name:"Qwen3.5-9B", clean:0.95, rp:12.3, x50:2.84, snr:4.3, x90:2.50, c:"--s2"},
+    {name:"Qwen2.5-7B", clean:0.91, rp:16.4, x50:4.98, snr:3.3, x90:4.50, c:"--s3"},
+    {name:"Dream-7B",   clean:0.81, rp:14.5, x50:2.84, snr:5.1, x90:2.38, c:"--s4"},
+    {name:"LLaDA-8B",   clean:0.73, rp:17.8, x50:6.13, snr:2.9, x90:3.86, c:"--s5"}
+  ],
+  tableExtra: [
+    {name:"Qwen3.5-0.8B", clean:0.54, rp:16.8, x50:null, snr:null, x90:null},
+    {name:"Qwen3.5-2B",   clean:0.81, rp:12.5, x50:1.50, snr:8.3, x90:null}
+  ],
+  techs: ["SRAM","CMOS","FeFET","ReRAM","PCM"],
+  sourced: {sigma:[0.33,0.55,1.74,1.04,2.5], snr:["50","30","9.4","16","6.6"]},
+  stress:  {sigma:[2,5,10,15,20], snr:["8.2","3.3","1.6","1.1","0.82"]},
+  mapModels: ["Qwen3.5-0.8B","Qwen3.5-2B","Qwen3.5-4B","Qwen3.5-9B","Qwen2.5-7B","Dream-7B","LLaDA-8B"],
+  mapSourced: [
+    [[0.37,"F"],[0.38,"F"],[0.09,"F"],[0.23,"F"],[null,"floor"]],
+    [[0.86,"D"],[0.87,"U"],[0.56,"D"],[0.76,"D"],[null,"floor"]],
+    [[0.98,"S"],[0.98,"S"],[0.93,"S"],[0.96,"S"],[null,"floor"]],
+    [[1.00,"S"],[1.00,"S"],[0.98,"S"],[0.98,"S"],[null,"floor"]],
+    [[0.97,"S"],[0.97,"S"],[0.95,"S"],[0.96,"S"],[0.55,"U"]],
+    [[1.03,"S"],[1.03,"S"],[0.95,"S"],[0.92,"U"],[null,"floor"]],
+    [[0.98,"S"],[0.98,"S"],[0.95,"S"],[0.95,"S"],[0.75,"D"]]
+  ],
+  mapStress: [
+    [[0.06,"F"],[null,"floor"],[null,"floor"],[null,"floor"],[null,"floor"]],
+    [[0.48,"U"],[null,"floor"],[null,"floor"],[null,"floor"],[null,"floor"]],
+    [[0.92,"U"],[null,"floor"],[null,"floor"],[null,"floor"],[null,"floor"]],
+    [[0.98,"S"],[null,"floor"],[null,"floor"],[null,"floor"],[null,"floor"]],
+    [[0.95,"S"],[0.54,"D"],[null,"floor"],[null,"floor"],[null,"floor"]],
+    [[0.99,"S"],[null,"floor"],[null,"floor"],[null,"floor"],[null,"floor"]],
+    [[0.96,"S"],[0.77,"D"],[null,"floor"],[null,"floor"],[null,"floor"]]
+  ],
+  pcm: {fresh:2.5, m1:1.65, y1:1.82},
+  ending: [["Qwen3.5-2B",0.17,null],["Qwen3.5-4B",0.54,null],["Qwen3.5-9B",0.92,0.00],["Qwen2.5-7B",0.91,0.47]],
+  target: [1.45,2.09],
+  ranges: [["SRAM",0.20,2.00],["CMOS",0.20,2.00],["ReRAM",0.33,3.30],["FeFET",0.55,5.50],["PCM (1 month)",2.80,9.06]]
+};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS = "http://www.w3.org/2000/svg";
+const el = (t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
+const tip = document.getElementById("tip");
+function showTip(ev,html){tip.innerHTML=html;tip.style.opacity=1;const x=Math.min(ev.clientX+14,innerWidth-270);tip.style.left=x+"px";tip.style.top=(ev.clientY+14)+"px";}
+function hideTip(){tip.style.opacity=0;}
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* reveal + counters */
+const io = new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("on");
+  e.target.querySelectorAll("[data-count]").forEach(countUp);
+  e.target.querySelectorAll(".bar > div").forEach(b=>b.style.width=b.dataset.w);
+  io.unobserve(e.target);}}),{threshold:.2});
+document.querySelectorAll(".reveal").forEach(n=>io.observe(n));
+function countUp(n){const end=+n.dataset.count;const fmt=v=>v.toLocaleString("en-US").replace(/,/g," ");
+  if(reduce){n.textContent=fmt(end);return;}const t0=performance.now(),dur=1400;
+  (function f(t){const p=Math.min(1,(t-t0)/dur);n.textContent=fmt(Math.round(end*(1-Math.pow(1-p,3))));if(p<1)requestAnimationFrame(f);})(t0);}
+
+/* 1. pipeline animation */
+(function(){
+  const cells=document.getElementById("cells");
+  for(let i=0;i<8;i++)for(let j=0;j<6;j++){
+    el("rect",{x:302+i*18.5,y:58+j*18.5,width:14,height:14,rx:2,fill:css("--seq"+(1+((i*7+j*3)%4))),opacity:.9},cells);
+  }
+  const g=document.getElementById("particles");
+  if(reduce)return;
+  function spawn(){
+    const p=el("circle",{r:5,cx:40,cy:110,fill:css("--accent")},g);
+    const t0=performance.now(),dur=3200;let sparked=false;
+    (function f(t){const k=(t-t0)/dur;if(k>=1){p.remove();return;}
+      const x=40+k*820;p.setAttribute("cx",x);
+      if(x>500&&!sparked){sparked=true;p.setAttribute("fill",css("--bad"));
+        for(let s=0;s<5;s++){const a=Math.random()*Math.PI*2,r=8+Math.random()*16;
+          const sp=el("circle",{r:2,cx:520+Math.cos(a)*r,cy:110+Math.sin(a)*r,fill:css("--bad")},g);
+          setTimeout(()=>sp.remove(),380);}
+        p.setAttribute("cy",110+(Math.random()-.5)*14);}
+      requestAnimationFrame(f);})(t0);
+  }
+  spawn();setInterval(spawn,900);
+})();
+
+/* 2. dose curve */
+const X0=Math.log10(0.3),X1=Math.log10(10);
+const W=900,H=380,m={l:56,r:20,t:20,b:46};
+const xs=v=>m.l+(Math.log10(v)-X0)/(X1-X0)*(W-m.l-m.r);
+const ys=r=>m.t+(1-r)*(H-m.t-m.b);
+function R(mo,s){const k=Math.log(9)/Math.log(mo.x50/mo.x90);return 1/(1+Math.pow(s/mo.x50,k));}
+(function(){
+  const svg=document.getElementById("dose");
+  const g=el("g",{class:"grid"},svg);
+  [0,0.25,0.5,0.75,1].forEach(r=>{el("line",{x1:m.l,x2:W-m.r,y1:ys(r),y2:ys(r)},g);
+    const t=el("text",{x:m.l-8,y:ys(r)+4,"text-anchor":"end"},svg);t.textContent=r.toFixed(2);});
+  [0.3,0.625,1.25,2.5,5,10].forEach(v=>{const t=el("text",{x:xs(v),y:H-m.b+18,"text-anchor":"middle"},svg);t.textContent=v;});
+  const xl=el("text",{x:(m.l+W-m.r)/2,y:H-6,"text-anchor":"middle"},svg);xl.textContent="Read noise per access, σread (10⁻³, log scale)";
+  const yl=el("text",{x:14,y:(m.t+H-m.b)/2,transform:`rotate(-90 14 ${(m.t+H-m.b)/2})`,"text-anchor":"middle"},svg);yl.textContent="Retained fraction of clean accuracy";
+  [0.9,0.5].forEach(r=>{el("line",{x1:m.l,x2:W-m.r,y1:ys(r),y2:ys(r),stroke:css("--axis"),"stroke-dasharray":"4 4"},svg);
+    const t=el("text",{x:W-m.r-4,y:ys(r)-5,"text-anchor":"end"},svg);t.textContent=(r*100)+" %";});
+  D.techs.forEach((tn,i)=>{const v=D.sourced.sigma[i];
+    el("line",{x1:xs(v),x2:xs(v),y1:m.t,y2:H-m.b,stroke:css("--axis"),"stroke-width":1},svg);
+    const t=el("text",{x:xs(v)+3,y:H-m.b-8-(i%2)*14},svg);t.textContent=tn;});
+  const leg=document.getElementById("leg");
+  D.models.forEach(mo=>{
+    let d="";for(let i=0;i<=200;i++){const s=Math.pow(10,X0+(X1-X0)*i/200);d+=(i?"L":"M")+xs(s).toFixed(1)+","+ys(R(mo,s)).toFixed(1);}
+    const p=el("path",{d,fill:"none",stroke:css(mo.c),"stroke-width":2,"stroke-linecap":"round"},svg);
+    if(!reduce){const L=p.getTotalLength();p.style.strokeDasharray=L;p.style.strokeDashoffset=L;
+      new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){p.style.transition="stroke-dashoffset 2s ease";p.style.strokeDashoffset=0;o.disconnect();}},{threshold:.3}).observe(svg);}
+    mo.dot=el("circle",{r:6,fill:css(mo.c),stroke:css("--surface"),"stroke-width":2},svg);
+    const s=document.createElement("span");s.innerHTML=`<i style="background:${css(mo.c)}"></i>${mo.name}`;leg.appendChild(s);
+  });
+  const vline=el("line",{y1:m.t,y2:H-m.b,stroke:css("--ink"),"stroke-width":1},svg);
+  const slider=document.getElementById("sig"),out=document.getElementById("sigv");
+  function upd(){const s=Math.pow(10,X0+(X1-X0)*slider.value/1000);out.textContent=s<1?s.toFixed(2):s.toFixed(1);
+    vline.setAttribute("x1",xs(s));vline.setAttribute("x2",xs(s));
+    D.models.forEach(mo=>{mo.dot.setAttribute("cx",xs(s));mo.dot.setAttribute("cy",ys(R(mo,s)));mo.cur=R(mo,s);});}
+  slider.addEventListener("input",upd);upd();
+  const hit=el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);
+  hit.addEventListener("mousemove",ev=>{const pt=svg.createSVGPoint();pt.x=ev.clientX;pt.y=ev.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());
+    const s=Math.pow(10,X0+(q.x-m.l)/(W-m.l-m.r)*(X1-X0));
+    showTip(ev,`<b>σread ${s<1?s.toFixed(2):s.toFixed(1)} × 10⁻³</b><br>`+D.models.map(mo=>`${mo.name}: ${R(mo,s).toFixed(2)}`).join("<br>"));});
+  hit.addEventListener("mouseleave",hideTip);
+  const tb=document.querySelector("#t1 tbody");const f=v=>v==null?"–":v;
+  [...D.tableExtra,...D.models].forEach(mo=>{const tr=document.createElement("tr");
+    tr.innerHTML=`<th class="row">${mo.name}</th><td>${f(mo.clean)}</td><td>${f(mo.rp)}</td><td>${f(mo.x50==null?null:mo.x50.toFixed(2))}</td><td>${f(mo.snr)}</td><td>${f(mo.x90==null?null:mo.x90.toFixed(2))}</td>`;tb.appendChild(tr);});
+})();
+
+/* 3. survival map */
+(function(){
+  const t=document.getElementById("heat"),th=t.querySelector("thead"),tb=t.querySelector("tbody");
+  const ramp=["--seq1","--seq2","--seq3","--seq4","--seq5"];
+  const bin=v=>[0.25,0.5,0.75,0.9].filter(t=>v>=t).length;
+  function color(v){if(v==null)return [css("--seq0"),css("--ink2")];const i=bin(v);return [css(ramp[i]),i>=2?"#ffffff":"#0b0b0b"];}
+  const dark=matchMedia("(prefers-color-scheme: dark)").matches;
+  function render(which){
+    const set=which==="src"?D.sourced:D.stress, data=which==="src"?D.mapSourced:D.mapStress;
+    th.innerHTML="<tr><th></th>"+D.techs.map((n,i)=>`<th>${n}<br><span class="small">σ ${set.sigma[i]} · SNR ${set.snr[i]}</span></th>`).join("")+"</tr>";
+    if(!tb.children.length){D.mapModels.forEach(n=>{const tr=document.createElement("tr");tr.innerHTML=`<th class="row">${n}</th>`+"<td></td>".repeat(5);tb.appendChild(tr);});}
+    data.forEach((row,ri)=>row.forEach(([v,c],ci)=>{const td=tb.children[ri].children[ci+1];let [bg,fg]=color(v);
+      if(dark&&v!=null){const i=bin(v);fg=i>=3?"#0b0b0b":"#ffffff";}
+      td.style.background=bg;td.style.color=fg;td.innerHTML=v==null?"floor":`${v.toFixed(2)}<small>${c}</small>`;
+      td.onmousemove=ev=>showTip(ev,`<b>${D.mapModels[ri]} on ${D.techs[ci]}</b><br>${which==="src"?"sourced":"stress"} σread ${set.sigma[ci]} × 10⁻³<br>`+(v==null?"stopped at the floor (futility rule)":`R = ${v.toFixed(2)} · class ${c}`));
+      td.onmouseleave=hideTip;}));
+  }
+  const bs=document.getElementById("b-src"),bt=document.getElementById("b-str");
+  bs.onclick=()=>{bs.setAttribute("aria-pressed","true");bt.setAttribute("aria-pressed","false");render("src");};
+  bt.onclick=()=>{bt.setAttribute("aria-pressed","true");bs.setAttribute("aria-pressed","false");render("str");};
+  render("src");
+})();
+
+/* 4. ageing */
+(function(){
+  const svg=document.getElementById("ageplot");const W2=900,H2=200,l=56,r=20;
+  const xa=v=>l+(Math.log10(v)-X0)/(X1-X0)*(W2-l-r);
+  el("line",{x1:l,x2:W2-r,y1:120,y2:120,stroke:css("--axis")},svg);
+  [0.3,0.625,1.25,2.5,5,10].forEach(v=>{el("line",{x1:xa(v),x2:xa(v),y1:116,y2:124,stroke:css("--axis")},svg);const t=el("text",{x:xa(v),y:142,"text-anchor":"middle"},svg);t.textContent=v;});
+  const xl=el("text",{x:(l+W2-r)/2,y:172,"text-anchor":"middle"},svg);xl.textContent="σread (10⁻³, log scale)";
+  const all=[...D.tableExtra.filter(x=>x.x50),...D.models];
+  const grp={};all.forEach(mo=>{(grp[mo.x50]=grp[mo.x50]||[]).push(mo.name.replace("Qwen","Q"));});
+  Object.keys(grp).map(Number).sort((a,b)=>a-b).forEach((v,i)=>{const x=xa(v);el("line",{x1:x,x2:x,y1:66-(i%3)*16,y2:120,stroke:css("--grid"),"stroke-width":2},svg);
+    const t=el("text",{x:x,y:60-(i%3)*16,"text-anchor":"middle"},svg);t.textContent=grp[v].join(", ");});
+  const mk=el("g",{},svg);el("circle",{r:9,cx:0,cy:120,fill:css("--bad"),stroke:css("--surface"),"stroke-width":2},mk);
+  const lab=el("text",{x:0,y:100,"text-anchor":"middle",class:"ink",style:"font-weight:600"},mk);
+  const fe=el("g",{},svg);el("circle",{r:7,cx:xa(1.74),cy:120,fill:css("--s1"),stroke:css("--surface"),"stroke-width":2},fe);
+  const fl=el("text",{x:xa(1.74)-12,y:102,"text-anchor":"end"},fe);fl.textContent="FeFET 1.74, unchanged";
+  let cur=D.pcm.fresh;
+  function go(v,txt){const from=cur,t0=performance.now(),dur=reduce?1:900;cur=v;
+    (function f(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3),x=xa(from*Math.pow(v/from,e));
+      mk.setAttribute("transform",`translate(${x},0)`);lab.textContent=txt;if(p<1)requestAnimationFrame(f);})(t0);}
+  const b=[document.getElementById("a0"),document.getElementById("a1"),document.getElementById("a2")];
+  const vals=[[D.pcm.fresh,"PCM fresh 2.5"],[D.pcm.fresh*D.pcm.m1,"PCM 1 month ×1.65"],[D.pcm.fresh*D.pcm.y1,"PCM 1 year ×1.82"]];
+  b.forEach((bt,i)=>bt.onclick=()=>{b.forEach(o=>o.setAttribute("aria-pressed","false"));bt.setAttribute("aria-pressed","true");go(vals[i][0],vals[i][1]);});
+  go(D.pcm.fresh,vals[0][1]);
+})();
+
+/* 5. silent failure bars */
+(function(){
+  function bars(id,idx){const host=document.getElementById(id);
+    D.ending.forEach(r=>{const v=r[idx];const row=document.createElement("div");row.className="bar-row";
+      row.innerHTML=`<span>${r[0]}</span><div class="bar"><div data-w="${v==null?0:v*100}%" style="background:${css(idx===1?"--s1":"--s2")}"></div></div><span>${v==null?"<span class='muted'>&lt; 0.5</span>":v.toFixed(2)}</span>`;host.appendChild(row);});
+    host.parentElement.classList.add("reveal");}
+  bars("bars-end",1);bars("bars-acc",2);
+})();
+
+/* 6. ranges */
+(function(){
+  const svg=document.getElementById("ranges");const W3=900,l=120,r=20,top=20,rowH=36;
+  const xa=v=>l+(Math.log10(v)-Math.log10(0.15))/(Math.log10(10)-Math.log10(0.15))*(W3-l-r);
+  const bandH=D.ranges.length*rowH;
+  const band=el("rect",{x:xa(D.target[0]),y:top-6,width:xa(D.target[1])-xa(D.target[0]),height:bandH+6,fill:css("--band"),rx:4},svg);
+  const bt=el("text",{x:(xa(D.target[0])+xa(D.target[1]))/2,y:top+bandH+20,"text-anchor":"middle",class:"ink"},svg);bt.textContent="target 1.45–2.09";
+  D.ranges.forEach((rg,i)=>{const y=top+i*rowH+8;
+    const t=el("text",{x:l-10,y:y+12,"text-anchor":"end",class:"ink"},svg);t.textContent=rg[0];
+    const b=el("rect",{x:xa(rg[1]),y:y,width:xa(rg[2])-xa(rg[1]),height:16,rx:4,fill:css(i===4?"--bad":"--s1"),opacity:.85},svg);
+    b.dataset.grow="1";b.style.transformBox="fill-box";b.style.transformOrigin="left center";if(!reduce)b.style.transform="scaleX(0)";
+    b.addEventListener("mousemove",ev=>showTip(ev,`<b>${rg[0]}</b><br>documented range ${rg[1]}–${rg[2]} × 10⁻³`));b.addEventListener("mouseleave",hideTip);});
+  [0.2,0.5,1,2,5,10].forEach(v=>{const t=el("text",{x:xa(v),y:top+bandH+40,"text-anchor":"middle"},svg);t.textContent=v;});
+  new IntersectionObserver((es,o)=>{if(es[0].isIntersecting){svg.querySelectorAll("rect[data-grow]").forEach((b,i)=>{b.style.transition=`transform 1s ease ${i*0.12}s`;b.style.transform="scaleX(1)";});o.disconnect();}},{threshold:.3}).observe(svg);
+})();
+})();
+</script>
+</body>
+</html>

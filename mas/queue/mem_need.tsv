@@ -1,0 +1,15 @@
+# model	GiB	-- per-cell GPU memory cap for shared cards (run_lane.sh, SLOTS>1)
+# Measured: programming peak on the E9 code plus
+# generation headroom.  A model not listed here always gets a card alone.
+smollm2_360m	12
+baguettotron	16
+llada_8b	24
+qwen25_7b	24
+qwen35_9b	33
+qwen35_0p8b	24
+qwen35_2b	24
+qwen35_4b	30
+phi3_mini	28
+phi3_mini_b25	28
+dream_7b	27
+dream_7b_t02	36
